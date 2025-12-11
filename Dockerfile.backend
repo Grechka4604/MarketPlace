@@ -1,0 +1,33 @@
+# Используем официальный образ Python
+FROM python:3.12-slim
+
+# Устанавливаем рабочую директорию
+WORKDIR /app
+
+# Копируем файл зависимостей
+COPY requirements.txt .
+
+# Устанавливаем зависимости
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Копируем только backend часть
+COPY backend/ /app/backend
+WORKDIR /app/backend
+
+# Копируем статические файлы
+COPY backend/static /app/backend/static
+
+# Устанавливаем зависимости для PostgreSQL
+RUN apt-get update && apt-get install -y \
+    gcc \
+    postgresql-server-dev-all \
+    && rm -rf /var/lib/apt/lists/*
+
+# Устанавливаем psycopg2 и alembic
+RUN pip install psycopg2-binary alembic
+
+# Открываем порт
+EXPOSE 8000
+
+# Выполняем миграции и запускаем приложение
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
